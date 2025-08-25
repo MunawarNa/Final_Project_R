@@ -1,0 +1,7 @@
+"0","mandates_tbl %>% "
+"0","  mutate(start_date = dmy(str_c(MANDATE_START_DAY, MANDATE_START_MONTH, MANDATE_START_YEAR, sep = ""-"" , na.rm = TRUE)), end_date = dmy(str_c(MANDATE_END_DAY, MANDATE_END_MONTH, MANDATE_END_YEAR, sep = ""-"", na.rm = TRUE))) %>% "
+"0","  group_by(PERSON_ID)%>%"
+"0","  arrange(start_date) %>%"
+"0","  mutate(overlap = start_date < lag(end_date)) %>% "
+"0","  filter(overlap == TRUE) %>% "
+"0","  select(PERSON_ID, overlap)"

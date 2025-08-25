@@ -1,0 +1,253 @@
+---
+title: "Report_3"
+author: "Munawar Nassar"
+date: "2025-08-19"
+output: html_document
+---
+
+
+```{r message=FALSE, warning=FALSE}
+library(tidyverse)
+library(dbplyr)
+library(rvest)
+library(xml2)
+library(ggplot2)
+library(stringr)
+library(infer)
+library(leaflet)
+library(tidygeocoder)
+library(httr)
+library(httr2)
+library(purrr)
+library(ggmap)
+
+api_key <- "c1bf3c0cfef711dc6b1f3da044d0856e"
+
+
+
+
+```
+
+### Part 1
+Try to send a GET request to some of the example queries and inspect the result. Inspired by these examples, how would you create these new requests:
+
+- What are the highest grossing dramas from 2010?
+```{r message=FALSE, warning=FALSE}
+
+#genre_id 
+genre_url <- str_glue("https://api.themoviedb.org/3/genre/movie/list?api_key={api_key}&language=en")
+genre_resp <- GET(genre_url)
+genre_tbl <- content(genre_resp, as = "parsed")$genres %>% 
+  map_df(as_tibble)
+
+drama_id <- genre_tbl %>% 
+  filter(name == "Drama") %>% 
+  pull(id)
+
+url <- str_glue("https://api.themoviedb.org/3/discover/movie?api_key={api_key}&page=1&primary_release_year=2010&sort_by=revenue.desc&with_genres=18")
+
+resp1 <- GET(url)
+
+dramas_2010 = content(resp1, as = "parsed")$results %>% 
+  map_df(as_tibble)%>% 
+  select(title, release_date, popularity) %>% 
+  distinct(title, .keep_all = TRUE) %>% 
+  head(10)
+dramas_2010
+
+```
+
+Have Will Ferrell and Liam Neeson even been in a movie together?
+
+```{r}
+
+#Will_Ferrell_id <- 23659
+Will_Ferrell_url <- str_glue("https://api.themoviedb.org/3/search/person?api_key={api_key}&query=Will%20Ferrell")
+Will_Ferrell_resp <- GET(Will_Ferrell_url)
+Will_Ferrell_id <- content(Will_Ferrell_resp, as="parsed")$results %>% 
+  map(~modify_if(.x, is.null, ~NA)) %>%
+  map_df(as_tibble) %>% 
+  distinct(name, .keep_all = TRUE) %>% 
+  filter(name == "Will Ferrell") %>% 
+  pull(id)
+
+#Liam_Neeson_id <- 3896
+Liam_Neeson_url <- str_glue("https://api.themoviedb.org/3/search/person?api_key={api_key}&query=Liam%20Neeson")
+Liam_Neeson_resp <- GET(Liam_Neeson_url)
+Liam_Neeson_id <- content(Liam_Neeson_resp, as="parsed")$results %>% 
+  map(~modify_if(.x, is.null, ~NA)) %>%
+  map_df(as_tibble) %>% 
+  distinct(name, .keep_all = TRUE) %>% 
+  filter(name == "Liam Neeson") %>% 
+  pull(id)
+
+# movies with Will Ferrell and Liam Neeson
+url_2 <- str_glue("https://api.themoviedb.org/3/discover/movie?api_key={api_key}&sort_by=original_title.asc&with_cast=23659%2C3896")
+
+resp2 <- GET(url_2)
+
+answer_2 <- content(resp2, as = "parsed")$results %>% 
+  map_df(as_tibble) %>% 
+  select(id, original_title) %>% 
+  distinct(original_title, .keep_all = TRUE)
+
+answer_2
+```
+
+
+Can you find kids movies with Tom Cruise in it?
+```{r}
+
+# Tom_Cruise_id = 500
+Tom_Cruise_url <- str_glue("https://api.themoviedb.org/3/search/person?api_key={api_key}&query=Tom%20Cruise")
+Tom_Cruise_resp <- GET(Tom_Cruise_url) 
+Tom_Cruise_id <- content(Tom_Cruise_resp, as = "parsed")$results %>% 
+  map_df(as_tibble) %>% 
+  filter(name == "Tom Cruise") %>% 
+  distinct(name, .keep_all = TRUE) %>% 
+  pull(id)
+
+Tom_Cruise_id
+
+resp3_url <- str_glue("https://api.themoviedb.org/3/discover/movie?api_key={api_key}&sort_by=original_title.asc&with_cast=500&with_genres=10751")
+
+resp3 <- GET(resp3_url)
+
+
+answer_3 <- content(resp3, as = "parsed", encoding = "UTF-8")$results %>% 
+  map(~modify_if(.x, is.null, ~NA)) %>% 
+  map_df(as_tibble) %>% 
+  distinct(original_title, .keep_all = )
+
+
+answer_3
+
+```
+
+
+### Part 2
+From RStudio, what query would you make to find the id of the animation movie company “Pixar”? Show both the query and how you extract the id from the result in your report.
+
+```{r}
+
+# get the id of pixer company 
+
+url_for_pixer <- str_glue("https://api.themoviedb.org/3/search/company?api_key={api_key}&query=Pixar&page=1")
+
+resp_pixer <- GET(url_for_pixer)
+
+pixer_id <- content(resp_pixer, as = "parsed")$results %>%
+  map_df(as_tibble) %>% 
+  filter(name == "Pixar") %>% 
+  pull(id)
+
+pixer_id
+  
+
+```
+
+### Part 3
+Write a query that will give you all the Pixar movies and sort them by descending revenue. The result will be given to you as a JSON (parsed to a list by {httr}).Convert this list to a tibble so you have one row per film and one column per interesting piece of information.
+
+```{r}
+anime_url <- str_glue("https://api.themoviedb.org/3/discover/movie?api_key={api_key}&sort_by=revenue.desc&with_companies=3")
+
+resp_anime <- GET(anime_url)
+
+anime_pixer_movies <- content(resp_anime, as = "parsed")$results %>% 
+  map_df(as_tibble) %>% 
+  select(id,original_title,popularity) %>% 
+  distinct(original_title, .keep_all = TRUE)
+
+anime_pixer_movies
+```
+
+### Part 4 
+For the last part of the report, we are going to look into whether this was a smart strategic decision by Disney, by comparing the popularity of both Disney and Pixar films that came out from 2006 onwards.
+
+Now, compare the vote averages using boxplots and a t-test, with the aim of answering the question Are the films from Pixar on average more popular than the films from Walt Disney Pictures?
+```{r}
+# Get the id of disney
+
+url_for_disney <- str_glue("https://api.themoviedb.org/3/search/company?api_key={api_key}&query=Walt%20Disney%20Pictures&page=1")
+
+resp_disney <- GET(url_for_disney)
+
+disney_id <- content(resp_disney, as = "parsed")$results %>% 
+  map(~modify_if(.x, is.null, ~NA)) %>% 
+  map_df(as_tibble) %>% 
+  filter(name == "Walt Disney Pictures") %>% 
+  pull(id)
+
+
+disney_id
+
+# compare between pixer and disney and filter for movies that are 2006 and onwards and only include movies with ≥50 votes
+
+# disney data
+disney_data_url <- str_glue("https://api.themoviedb.org/3/discover/movie?api_key={api_key}&primary_release_date.gte=2006-01-01&sort_by=revenue.desc&vote_count.gte=50&with_companies=2")
+
+resp_disney_data <- GET(disney_data_url)
+
+disney_tbl <- content(resp_disney_data, as = "parsed")$results %>% 
+  map_df(as_tibble) %>% 
+  distinct(original_title, .keep_all = TRUE) %>% 
+  select(id, original_title, 	
+release_date, vote_average, vote_count) %>% 
+  mutate(company = "Disney")
+  
+
+disney_tbl
+
+
+```
+
+```{r}
+
+# Pixer data
+pixer_data_url <- str_glue("https://api.themoviedb.org/3/discover/movie?api_key={api_key}&primary_release_date.gte=2006-01-01&sort_by=revenue.desc&vote_count.gte=50&with_companies=3")
+
+resp_pixer_data <- GET(pixer_data_url)
+
+pixer_tbl <- content(resp_pixer_data, as = "parsed")$results %>% 
+  map_df(as_tibble) %>% 
+  distinct(original_title, .keep_all = TRUE) %>% 
+  select(id, original_title, 	
+release_date, vote_average, vote_count) %>% 
+  mutate(company = "Pixer")
+  
+
+pixer_tbl
+
+```
+```{r}
+
+all_tables <- pixer_tbl %>% 
+  bind_rows(disney_tbl)
+
+
+
+all_tables %>% 
+  ggplot(mapping = aes(x = company,
+                       y = vote_average,
+                       fill = company)) +
+  geom_boxplot(alpha = 0.7) +
+  labs(
+    title = "Vote Averages: Pixar vs Disney",
+    x = "Company",
+    y = "Vote Average"
+  ) +
+  theme_minimal()
+```
+```{r}
+# T_test
+
+T_test <- all_tables %>% 
+  t_test(formula = vote_average ~ company,
+         order = c("Pixer", "Disney"),
+         conf_level = 0.95)
+T_test
+
+```
+  
+  The p-value (0.47) is larger than 0.05 and the confidence interval includes 0. This means the difference in vote averages between Pixar and Disney is not statistically significant. So, there is no clear evidence that Pixar movies are more popular than Disney movies after 2006.

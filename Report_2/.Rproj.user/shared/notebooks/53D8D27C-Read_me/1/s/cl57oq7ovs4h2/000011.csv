@@ -1,0 +1,6 @@
+"0",""
+"0",""
+"0","life_span_per_title %>% "
+"0","  t_test(formula = life_span ~ Title_status,"
+"0","         order = c(""with title"", ""without title""),"
+"0","         conf_level = 0.95)"

@@ -1,0 +1,7 @@
+"0","# T_test"
+"0",""
+"0","T_test <- all_tables %>% "
+"0","  t_test(formula = vote_average ~ company,"
+"0","         order = c(""Pixer"", ""Disney""),"
+"0","         conf_level = 0.95)"
+"0","T_test"

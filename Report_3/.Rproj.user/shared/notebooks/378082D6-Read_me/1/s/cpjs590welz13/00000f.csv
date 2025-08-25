@@ -1,0 +1,5 @@
+"0","affiliations_tbl %>%"
+"0","  filter(!is.na(PARTY)) %>% "
+"0","  group_by(PERSON_ID) %>% "
+"0","  summarise(n_parites = n_distinct(PARTY)) %>% "
+"0","  filter(n_parites > 1)"

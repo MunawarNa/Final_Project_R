@@ -1,0 +1,8 @@
+"0","rental_data %>% "
+"0","  ggplot(mapping = aes(x = price, "
+"0","                       y = living_space)) +"
+"0","  geom_point(color = ""steelblue"", size = 2, na.rm = TRUE) +"
+"0","  labs(title = ""Price vs Living Space in Rental Agency"","
+"0","       x = ""Price (CHF)"","
+"0","       y = ""Living Space (m²)"") +"
+"0","  theme_minimal()"

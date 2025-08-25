@@ -1,0 +1,6 @@
+"0","t_test_2 <- BORN_BEFORE_1918 %>% "
+"0","  filter(BORN_BEFORE_1918 == ""Born After 1918"") %>% "
+"0","  t_test(formula = life_span ~ Title_status,"
+"0","         order = c(""with title"", ""without title""),"
+"0","         conf_level = 0.95)"
+"0","t_test_2"
